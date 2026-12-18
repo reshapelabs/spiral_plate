@@ -1,22 +1,31 @@
-"""Evaluate calibrated WASP profiles with scalar or broadcastable NumPy inputs."""
+"""NumPy interface to the Rust spiral_plate library."""
 
-import json
-from importlib.resources import files
-from typing import Literal
+from typing import Literal, NamedTuple
 
 import numpy as np
 from numpy.typing import ArrayLike, NDArray
 
-_DATA = json.loads(
-    files(__package__).joinpath("profiles.json").read_text(encoding="utf-8")
-)
-_RADII = np.asarray(_DATA["radii_mm"])
-CALIBRATION_REVISION: int = _DATA["calibration_revision"]
+from ._native import CALIBRATION_REVISION, COUNTING_REVISION, Model
+
+__all__ = ["StandardLog", "Selection", "CALIBRATION_REVISION", "COUNTING_REVISION"]
 _Result = float | NDArray[np.float64]
 
 
-def _result(value: NDArray[np.float64] | np.float64) -> _Result:
-    return float(value) if value.ndim == 0 else value
+def _result(values: NDArray[np.float64], shape: tuple[int, ...]) -> _Result:
+    return values.reshape(shape) if shape else values.item()
+
+
+class Selection(NamedTuple):
+    """Selected region, individual band counts by side, input row indices and volume."""
+
+    region: str
+    band_counts: list[list[int]]
+    indices: list[int]
+    volume_ul: float
+
+    @property
+    def count(self) -> int:
+        return len(self.indices)
 
 
 class StandardLog:
@@ -27,38 +36,37 @@ class StandardLog:
         total_ul: Literal[50, 100, 200],
         method: Literal["pchip", "uniform_area"] = "pchip",
     ) -> None:
-        if total_ul not in (50, 100, 200):
-            raise ValueError("total_ul must be 50, 100 or 200")
-        if method not in ("pchip", "uniform_area"):
-            raise ValueError("method must be 'pchip' or 'uniform_area'")
-        data = _DATA["profiles"][str(int(total_ul))]
-        self.source: str = data["source"]
-        self._values = np.asarray(data["cumulative_ul"])
-        self._coefficients = np.asarray(data[method]).T
+        self._model = Model(total_ul, method)
+
+    @property
+    def source(self) -> str:
+        return self._model.source
 
     def cumulative_ul(self, radius_mm: ArrayLike) -> _Result:
         """Full-circle cumulative µL at one or more radii in mm."""
         r = np.asarray(radius_mm, dtype=np.float64)
-        if not np.all((_RADII[0] <= r) & (r <= _RADII[-1])):
-            raise ValueError("radius outside calibrated range")
-        i = np.maximum(0, np.searchsorted(_RADII, r) - 1)
-        t = (r - _RADII[i]) / (_RADII[i + 1] - _RADII[i])
-        a, b, c, d = self._coefficients[:, i]
-        value = a + t * (b + t * (c + t * d))
-        high = self._values[i + 1]
-        # Use the exact calibration value at every upper boundary.
-        return _result(np.where(r == _RADII[i + 1], high, np.clip(value, a, high)))
+        return _result(self._model.cumulative(r), r.shape)
 
     def volume_ul(
         self, inner_mm: ArrayLike, outer_mm: ArrayLike, span_deg: ArrayLike
     ) -> _Result:
         """Volume in µL. Inputs broadcast together and any invalid sector raises ValueError."""
-        inner, outer, span = np.broadcast_arrays(
+        args = np.broadcast_arrays(
             *(np.asarray(x, dtype=np.float64) for x in (inner_mm, outer_mm, span_deg))
         )
-        if np.any(inner > outer):
-            raise ValueError("inner radius exceeds outer radius")
-        if not np.all((0 <= span) & (span <= 360)):
-            raise ValueError("span must be between 0 and 360 degrees")
-        delta = self.cumulative_ul(outer) - self.cumulative_ul(inner)
-        return _result(np.maximum(0.0, delta) * (span / 360.0))
+        return _result(self._model.volume(*args), args[0].shape)
+
+    def select(
+        self,
+        centroids_mm: ArrayLike,
+        *,
+        rotation_deg: float = 0.0,
+        start_second: bool = False,
+    ) -> Selection:
+        """Select rows of an (N, 2) array of centered (x, y) coordinates in mm, y down."""
+        points = np.asarray(centroids_mm, dtype=np.float64)
+        if points.shape == (0,):
+            points = points.reshape(0, 2)
+        if points.ndim != 2:
+            raise ValueError("centroids_mm must have shape (N, 2)")
+        return Selection(*self._model.select(points, rotation_deg, start_second))

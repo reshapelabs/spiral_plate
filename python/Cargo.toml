@@ -1,0 +1,14 @@
+[package]
+name = "spiral-plate-python"
+version = "0.2.0"
+edition = "2024"
+publish = false
+
+[lib]
+name = "_native"
+crate-type = ["cdylib"]
+
+[dependencies]
+spiral_plate = { path = ".." }
+pyo3 = { version = "0.30", features = ["abi3-py310"] }
+numpy = "0.30"

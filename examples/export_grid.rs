@@ -1,8 +1,18 @@
 //! Emit the immutable 90 mm standard grid as JSON on stdout.
+use spiral_plate::counting::{REGIONS, SPAN_DEG, STARTS_DEG};
 use spiral_plate::wasp::{CALIBRATION_REVISION, DIAMETERS_MM};
 
 fn grid_json() -> String {
     let radii = DIAMETERS_MM.map(|diameter| diameter / 2.0);
+    let regions = REGIONS
+        .iter()
+        .enumerate()
+        .map(|(i, id)| {
+            let inner = REGIONS.len() - 1 - i;
+            format!(r#"    {{ "id": "{id}", "inner_ring": {inner}, "outer_ring": 6 }}"#)
+        })
+        .collect::<Vec<_>>()
+        .join(",\n");
     format!(
         r#"{{
   "schema_version": 1,
@@ -21,17 +31,12 @@ fn grid_json() -> String {
   "angle_origin": "positive_x",
   "angle_direction": "clockwise",
   "sector_count": 8,
-  "sector_angle_deg": 45,
+  "sector_angle_deg": {SPAN_DEG},
   "center_crossing_axes_deg": [0, 90],
-  "counting_sector_start_deg": [135, 315],
+  "counting_sector_start_deg": {STARTS_DEG:?},
   "bisect_counting_sectors": true,
   "regions": [
-    {{ "id": "3c", "inner_ring": 5, "outer_ring": 6 }},
-    {{ "id": "3b", "inner_ring": 4, "outer_ring": 6 }},
-    {{ "id": "3a", "inner_ring": 3, "outer_ring": 6 }},
-    {{ "id": "4c", "inner_ring": 2, "outer_ring": 6 }},
-    {{ "id": "4b", "inner_ring": 1, "outer_ring": 6 }},
-    {{ "id": "4a", "inner_ring": 0, "outer_ring": 6 }}
+{regions}
   ]
 }}
 "#

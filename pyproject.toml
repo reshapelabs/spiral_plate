@@ -1,15 +1,17 @@
 [build-system]
-requires = ["hatchling>=1.26"]
-build-backend = "hatchling.build"
+requires = ["maturin>=1.9.4,<2"]
+build-backend = "maturin"
 
 [project]
 name = "spiral-plate"
-version = "0.1.0"
-description = "NumPy evaluation of Rust-generated spiral_plate profiles"
+dynamic = ["version"]
+description = "Python bindings for the spiral_plate Rust library"
 readme = "README.md"
 requires-python = ">=3.10"
 dependencies = ["numpy>=1.23"]
 license = "MIT"
 
-[tool.hatch.build.targets.wheel]
-packages = ["python/spiral_plate"]
+[tool.maturin]
+manifest-path = "python/Cargo.toml"
+python-source = "python"
+module-name = "spiral_plate._native"

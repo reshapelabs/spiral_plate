@@ -47,3 +47,29 @@ class ProfileTests(unittest.TestCase):
         ]:
             with self.assertRaises(ValueError):
                 StandardLog(50).volume_ul(*args)
+
+    def test_strided_and_scalar(self):
+        model = StandardLog(50)
+        self.assertEqual(model.source, "S02401")
+        self.assertIsInstance(model.volume_ul(13, 36, 90), float)
+        radii = np.array([[13, 17, 20], [19, 22, 25]]).T[::-1]
+        np.testing.assert_allclose(
+            model.volume_ul(radii, 38.1, 360), 50 - model.cumulative_ul(radii)
+        )
+
+    def test_selected_indices(self):
+        model = StandardLog(50)
+        points = np.array(
+            [[-35, 1]] * 19 + [[-31, 1]] * 3 + [[35, -1]] * 20 + [[0, 20]]
+        )
+        result = model.select(points)
+        self.assertEqual(result.region, "3b")
+        self.assertEqual(result.count, 42)
+        self.assertEqual(result.indices, list(range(42)))
+        self.assertEqual(result.band_counts[0], [19, 3, 0, 0, 0, 0])
+        self.assertAlmostEqual(result.volume_ul, 1.37)
+        self.assertEqual(model.select(points, start_second=True).region, "3c")
+        self.assertEqual(model.select([]).count, 0)
+        for invalid in [[[np.nan, 1]], [1, 2], [[0, 1, 2]]]:
+            with self.assertRaises(ValueError):
+                model.select(invalid)

@@ -1,7 +1,12 @@
 [package]
 name = "spiral_plate"
-version = "0.1.0"
+version = "0.2.0"
 edition = "2024"
 description = "Interpolate cumulative radial volumes and integrate annular sectors"
 license = "MIT"
 publish = false
+
+[workspace]
+members = ["python"]
+default-members = ["."]
+resolver = "3"

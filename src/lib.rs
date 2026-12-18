@@ -1,6 +1,7 @@
 #![doc = include_str!("../README.md")]
 #![forbid(unsafe_code)]
 
+pub mod counting;
 mod pchip;
 
 /// Interpolation between measured boundaries. Both methods assume angular symmetry.
@@ -15,6 +16,8 @@ pub enum Interpolation {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Error {
     InvalidCalibration,
+    InvalidCentroid,
+    InvalidRotation,
     InvalidRadius,
     InvalidAngle,
 }
@@ -22,6 +25,8 @@ pub enum Error {
 impl std::fmt::Display for Error {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.write_str(match self {
+            Self::InvalidCentroid => "centroid coordinates must be finite",
+            Self::InvalidRotation => "rotation must be finite",
             Self::InvalidCalibration => {
                 "expected increasing radii and nondecreasing cumulative volumes starting at zero"
             }
