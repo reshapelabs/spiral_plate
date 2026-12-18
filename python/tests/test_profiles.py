@@ -3,13 +3,20 @@ from typing import Literal
 
 import numpy as np
 
-from spiral_plate import StandardLog
+import spiral_plate
+from spiral_plate import wasp
 
 
 Method = Literal["pchip", "uniform_area"]
 
 
 class ProfileTests(unittest.TestCase):
+    def test_legacy_imports(self):
+        self.assertIs(spiral_plate.StandardLog, wasp.StandardLog)
+        self.assertIs(spiral_plate.Selection, wasp.Selection)
+        self.assertEqual(spiral_plate.CALIBRATION_REVISION, wasp.CALIBRATION_REVISION)
+        self.assertEqual(spiral_plate.COUNTING_REVISION, wasp.COUNTING_REVISION)
+
     def test_tables(self):
         cases: list[tuple[Literal[50, 100, 200], list[float]]] = [
             (50, [0.54, 1.37, 2.64, 4.57, 7.50, 12.50]),
@@ -19,7 +26,7 @@ class ProfileTests(unittest.TestCase):
         methods: tuple[Method, ...] = ("pchip", "uniform_area")
         for total, expected in cases:
             for method in methods:
-                model = StandardLog(total, method)
+                model = wasp.StandardLog(total, method)
                 self.assertEqual(model.volume_ul(12.9, 38.1, 360), total)
                 radii = [33.9, 29.7, 25.5, 21.3, 17.1, 12.9]
                 actual = model.volume_ul(radii, 38.1, [[90], [180]])
@@ -36,7 +43,7 @@ class ProfileTests(unittest.TestCase):
             ("uniform_area", 9.3),
         ]
         for method, midpoint in midpoints:
-            model = StandardLog(50, method)
+            model = wasp.StandardLog(50, method)
             self.assertAlmostEqual(model.cumulative_ul(15), midpoint)
             r = np.linspace(12.9, 38.1, 1001)
             self.assertTrue(np.all(np.diff(model.cumulative_ul(r)) >= 0))
@@ -48,8 +55,8 @@ class ProfileTests(unittest.TestCase):
             self.assertEqual(empty.size, 0)
 
     def test_invalid_inputs(self):
-        self.assertRaises(ValueError, StandardLog, 75)
-        self.assertRaises(ValueError, StandardLog, 50, "linear")
+        self.assertRaises(ValueError, wasp.StandardLog, 75)
+        self.assertRaises(ValueError, wasp.StandardLog, 50, "linear")
         for args in [
             (12, 38, 90),
             (13, 39, 90),
@@ -59,10 +66,10 @@ class ProfileTests(unittest.TestCase):
             (13, 38, np.inf),
         ]:
             with self.assertRaises(ValueError):
-                StandardLog(50).volume_ul(*args)
+                wasp.StandardLog(50).volume_ul(*args)
 
     def test_strided_and_scalar(self):
-        model = StandardLog(50)
+        model = wasp.StandardLog(total_ul=50)
         self.assertEqual(model.source, "S02401")
         self.assertIsInstance(model.volume_ul(13, 36, 90), float)
         radii = np.array([[13, 17, 20], [19, 22, 25]]).T[::-1]
@@ -71,7 +78,7 @@ class ProfileTests(unittest.TestCase):
         )
 
     def test_selected_indices(self):
-        model = StandardLog(50)
+        model = wasp.StandardLog(total_ul=50)
         points = np.array(
             [[-35, 1]] * 19 + [[-31, 1]] * 3 + [[35, -1]] * 20 + [[0, 20]]
         )

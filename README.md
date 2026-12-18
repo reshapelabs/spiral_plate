@@ -83,9 +83,9 @@ uv add "spiral-plate @ git+https://github.com/reshapelabs/spiral_plate.git"
 Commit the consuming project's lockfile to pin the Git revision.
 
 ```python
-from spiral_plate import StandardLog
+from spiral_plate import wasp
 
-profile = StandardLog(100, method="pchip")
+profile = wasp.StandardLog(total_ul=100, method="pchip")
 volume = profile.volume_ul(29.7, 38.1, 90)
 volumes = profile.volume_ul([33.9, 29.7, 25.5], 38.1, 90)
 ```
@@ -118,7 +118,7 @@ counts from outside inward, even when the starting side changes.
 Centroid assignment approximates the manual grid-line rule. It ignores mask
 extent. Angular intervals include the start and exclude the end. Shared radial
 boundaries belong to the outer band. Both limits of the grid are included.
-Record `COUNTING_REVISION` and `CALIBRATION_REVISION` separately along with
+Record `wasp.COUNTING_REVISION` and `wasp.CALIBRATION_REVISION` separately along with
 the grid pose and starting side. Validate these conventions against reviewed
 images before relying on them for reporting.
 
