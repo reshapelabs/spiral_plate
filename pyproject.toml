@@ -15,3 +15,14 @@ license = "MIT"
 manifest-path = "python/Cargo.toml"
 python-source = "python"
 module-name = "spiral_plate._native"
+
+[tool.uv]
+cache-keys = [
+    { file = "pyproject.toml" },
+    { file = "Cargo.toml" },
+    { file = "Cargo.lock" },
+    { file = "src/**/*.rs" },
+    { file = "python/Cargo.toml" },
+    { file = "python/src/**/*.rs" },
+    { file = "python/spiral_plate/*" },
+]

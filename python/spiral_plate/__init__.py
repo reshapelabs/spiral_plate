@@ -1,6 +1,7 @@
 """NumPy interface to the Rust spiral_plate library."""
 
-from typing import Literal, NamedTuple
+from dataclasses import dataclass
+from typing import Literal, overload
 
 import numpy as np
 from numpy.typing import ArrayLike, NDArray
@@ -15,7 +16,8 @@ def _result(values: NDArray[np.float64], shape: tuple[int, ...]) -> _Result:
     return values.reshape(shape) if shape else values.item()
 
 
-class Selection(NamedTuple):
+@dataclass(frozen=True, slots=True)
+class Selection:
     """Selected region, individual band counts by side, input row indices and volume."""
 
     region: str
@@ -42,10 +44,24 @@ class StandardLog:
     def source(self) -> str:
         return self._model.source
 
+    @overload
+    def cumulative_ul(self, radius_mm: float) -> float: ...
+
+    @overload
+    def cumulative_ul(self, radius_mm: ArrayLike) -> _Result: ...
+
     def cumulative_ul(self, radius_mm: ArrayLike) -> _Result:
         """Full-circle cumulative µL at one or more radii in mm."""
         r = np.asarray(radius_mm, dtype=np.float64)
         return _result(self._model.cumulative(r), r.shape)
+
+    @overload
+    def volume_ul(self, inner_mm: float, outer_mm: float, span_deg: float) -> float: ...
+
+    @overload
+    def volume_ul(
+        self, inner_mm: ArrayLike, outer_mm: ArrayLike, span_deg: ArrayLike
+    ) -> _Result: ...
 
     def volume_ul(
         self, inner_mm: ArrayLike, outer_mm: ArrayLike, span_deg: ArrayLike
