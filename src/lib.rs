@@ -103,3 +103,6 @@ impl Profile {
         )
     }
 }
+
+/// Manufacturer calibration profiles for the Whitley WASP Touch.
+pub mod wasp;
