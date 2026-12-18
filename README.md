@@ -47,3 +47,25 @@ Don Whitley Scientific supplied the ring dimensions and the numerical values
 in *WASP Counting Tables – Standard* (S02401, S02402, S02403).
 The MIT license applies to the software. The manufacturer's original documents
 are excluded from this repository.
+
+## Counting grid for UI overlays
+
+Copy [the versioned JSON](grids/whitley-wasp-standard-90mm.v1.json) into the
+consumer. No Rust runtime or network request is required. Keep published files
+immutable. Use a new grid version and filename for corrections. The schema
+version describes the JSON structure independently of the grid version.
+
+For an SVG overlay, use `viewBox="-45 -45 90 90"` with the plate centered at
+the origin. Ring indices start at zero and increase outwards. Angles start
+at the right and increase clockwise.
+
+- Draw full circles except for the sector-only rings. Draw those arcs in the
+  two counting sectors. The major rings identify the three bold circles.
+- Draw eight equally spaced radial lines. The horizontal and vertical lines
+  cross the center. The diagonal lines stop at the innermost ring.
+- Bisect each counting sector only between the innermost and outermost rings.
+  Each region spans both sectors from its inner ring to its outer ring.
+  For a band label, use the strip immediately outside the region's inner ring.
+
+Run `cargo run --quiet --example export_grid` to print the JSON.
+Run `cargo test --all-targets` to verify the checked-in copy.
