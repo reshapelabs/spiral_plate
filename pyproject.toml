@@ -1,0 +1,15 @@
+[build-system]
+requires = ["hatchling>=1.26"]
+build-backend = "hatchling.build"
+
+[project]
+name = "spiral-plate"
+version = "0.1.0"
+description = "NumPy evaluation of Rust-generated spiral_plate profiles"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = ["numpy>=1.23"]
+license = "MIT"
+
+[tool.hatch.build.targets.wheel]
+packages = ["python/spiral_plate"]

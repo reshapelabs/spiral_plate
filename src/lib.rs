@@ -106,3 +106,32 @@ impl Profile {
 
 /// Manufacturer calibration profiles for the Whitley WASP Touch.
 pub mod wasp;
+
+impl Profile {
+    /// Coefficients in ascending powers of t = (radius - left) / (right - left)
+    /// for each consecutive pair of calibration radii.
+    pub fn coefficients(&self) -> impl Iterator<Item = [f64; 4]> + '_ {
+        self.points.windows(2).enumerate().map(|(i, pair)| {
+            let [(a, low), (b, high)] = [pair[0], pair[1]];
+            let h = b - a;
+            let delta = high - low;
+            match &self.slopes {
+                Some(m) => {
+                    let left = h * m[i];
+                    let right = h * m[i + 1];
+                    [
+                        low,
+                        left,
+                        3.0 * delta - 2.0 * left - right,
+                        left + right - 2.0 * delta,
+                    ]
+                }
+                None => {
+                    let ratio = a / b;
+                    let linear = delta * (2.0 * ratio / (1.0 + ratio));
+                    [low, linear, delta - linear, 0.0]
+                }
+            }
+        })
+    }
+}
